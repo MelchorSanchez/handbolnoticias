@@ -85,9 +85,12 @@ _TRANSFER_NEG = re.compile(
     # contract ("refuerza su portería", "renueva su contrato"). With an abstract
     # object it is a sponsor or a TV deal: "EITB refuerza su apuesta por el
     # balonmano", "Occident renueva su alianza con Bera Bera".
+    # El complemento puede llevar un ordinal delante ("refuerza su segunda plaza").
     r'\b(?:refuerzan?|renuevan?|prolongan?|ampl[ií]an?)\s+(?:su|la|el|sus)?\s*'
+    r'(?:(?:primera|segunda|tercera|cuarta|quinta|[uú]ltima|buena|mala)\s+)?'
     r'(?:apuesta|compromiso|proyecto|imagen|v[ií]nculo|alianza|acuerdo|'
     r'presencia|liderazgo|liderato|candidatura|'
+    r'plaza|posici[oó]n|puesto|racha|din[aá]mica|'
     r'moral|[aá]nimo|autoestima|confianza|ilusi[oó]n)\b|'
     # "ficha" is also the squad slot a club has for a competition, and losing one
     # is the opposite of a signing: "Carlos Ortega pierde una ficha para la
@@ -97,6 +100,12 @@ _TRANSFER_NEG = re.compile(
     # es el rendimiento del jugador, no un traspaso. "Seif Elderaa está mostrando
     # por fin el porqué de su fichaje".
     r'\b(?:de|tras|desde|despu[eé]s de)\s+su\s+fichaje\b|'
+    # Bajar o subir de categoría no es un fichaje: el complemento de "jugará en"
+    # es una división, no un club. "Polvorines descendió y jugará en la segunda
+    # categoría del handball metropolitano".
+    r'\b(?:descendi[oó]|descend[ei]r[aá]?|descenso|descendid[oa]s?|'
+    r'ascendi[oó]|ascender[aá]?|ascenso|perdi[oó] la categor[ií]a)\b'
+    r'.*\bjugar[aá] en\b|'
     # A club "se une a" another one in the knockout stage — both qualified, nobody
     # moved: "El BM Granollers se une al Flensburg en las eliminatorias".
     r'\bse une a\w*\b.*\b(?:eliminatorias|cruces|octavos|cuartos|semifinales|'

@@ -45,3 +45,25 @@ def test_retrospective_signing_is_not_a_transfer():
         "url": "https://example.com/a", "title_orig": "El Barça ficha a Dika Mem",
         "summary": "", "source_name": "Sport-balonmano", "section": "spain"})
     assert "fichajes" in [primary] + extra
+
+
+def _secciones(title, source="Marca-Balonmano", section="spain", summary=""):
+    from classifier import resolve_sections
+    primary, extra = resolve_sections({
+        "url": "https://example.com/a", "title_orig": title,
+        "summary": summary, "source_name": source, "section": section})
+    return [primary] + extra
+
+
+def test_reinforcing_a_league_position_is_not_a_transfer():
+    # "refuerza su segunda plaza" = resultado deportivo, no refuerzo de plantilla.
+    assert "fichajes" not in _secciones(
+        "Bidasoa refuerza su segunda plaza en la ASOBAL ganando en Torrelavega")
+    assert "fichajes" in _secciones("El Bidasoa refuerza su portería con Pérez")
+
+
+def test_relegation_is_not_a_transfer():
+    # El complemento de "jugará en" es una división, no un club.
+    assert "fichajes" not in _secciones(
+        "Polvorines descendió y jugará en la segunda categoría del handball "
+        "metropolitano en 2027", source="TodoHandball", section="argentina")
