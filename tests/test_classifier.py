@@ -67,3 +67,12 @@ def test_relegation_is_not_a_transfer():
     assert "fichajes" not in _secciones(
         "Polvorines descendió y jugará en la segunda categoría del handball "
         "metropolitano en 2027", source="TodoHandball", section="argentina")
+
+
+def test_school_word_is_not_an_argentine_club():
+    # "vacaciones escolares" casaba con "Asociación Escolar Goethe".
+    assert "argentina" not in _secciones(
+        "Balonmano, juegos y nuevos amigos: el plan de Navidad en Zamora",
+        source="ZA49",
+        summary="El Balonmano Zamora organiza un campus urbano durante las "
+                "vacaciones escolares con talleres")
