@@ -5,7 +5,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 import pytest
 from unittest.mock import patch
 from db import init_db, get_connection
-from translator import translate_text, translate_article, retranslate_pending
+from translator import translate_text, translate_article, retranslate_pending, translate_pending_with_claude
 
 
 @pytest.fixture
@@ -88,10 +88,62 @@ def test_translate_article_updates_title(conn):
     }
     with patch("translator.detect", return_value="de"), \
          patch("translator._deepl_translate") as mock_gt:
-        mock_gt.side_effect = [("El balonmano es genial", "de"), ("Resumen", "de")]
         result = translate_article(conn, article)
-    assert result["title"] == "El balonmano es genial"
+    # No API call at insert time: left for the Claude batch at the end of the run
+    mock_gt.assert_not_called()
+    assert result["title"] == "Handball ist toll"
     assert result["title_orig"] == "Handball ist toll"
+
+
+def test_translate_article_uses_cache(conn):
+    from translator import _cache
+    _cache(conn, "Handball ist toll", "El balonmano es genial", "de")
+    article = {"title": "Handball ist toll", "title_orig": "Handball ist toll", "summary": ""}
+    with patch("translator.detect", return_value="de"):
+        assert translate_article(conn, article)["title"] == "El balonmano es genial"
+
+
+def _insert(conn, id_, title, section, summary=None):
+    conn.execute(
+        "INSERT INTO articles (id, url, title, title_orig, summary, section, fetched_at, is_manual) "
+        "VALUES (?, ?, ?, ?, ?, ?, '2026-10-01T00:00:00+00:00', 0)",
+        (id_, f"https://example.com/{id_}", title, title, summary, section),
+    )
+
+
+def test_claude_batch_translates_title_and_summary(conn):
+    _insert(conn, "a1", "HON | Ferencvaros gewinnt", "germany/bundesliga", "Langer Text")
+    _insert(conn, "a2", "Balonmano en Granollers", "spain/asobal")
+    _insert(conn, "a3", "Ortega, sin confianzas", "germany/bundesliga")
+    fake = {"a1": {"id": "a1", "lang": "de", "title": "Ferencvaros gana", "summary": "Texto largo"},
+            "a3": {"id": "a3", "lang": "es", "title": "Ortega, sin confianzas", "summary": ""}}
+    with patch("translator._claude_available", return_value=True), \
+         patch("translator._claude_translate_batch", return_value=fake) as mock_cl:
+        assert translate_pending_with_claude(conn) == 1
+    sent = {i["id"]: i for i in mock_cl.call_args[0][0]}
+    assert set(sent) == {"a1", "a3"}
+    assert sent["a1"]["title"] == "Ferencvaros gewinnt"  # country prefix kept out
+    rows = {r["id"]: (r["title"], r["summary"]) for r in conn.execute("SELECT id, title, summary FROM articles")}
+    assert rows["a1"] == ("Hungría | Ferencvaros gana", "Texto largo")
+    assert rows["a3"][0] == "Ortega, sin confianzas"
+    # Spanish one is cached and not sent again
+    with patch("translator._claude_available", return_value=True), \
+         patch("translator._claude_translate_batch", return_value={}) as mock_cl:
+        translate_pending_with_claude(conn)
+    mock_cl.assert_not_called()
+
+
+def test_claude_batch_failure_leaves_titles(conn):
+    _insert(conn, "a1", "Handball ist toll", "germany/bundesliga")
+    with patch("translator._claude_available", return_value=True), \
+         patch("translator._claude_translate_batch", side_effect=RuntimeError("401")):
+        assert translate_pending_with_claude(conn) == 0
+    assert conn.execute("SELECT title FROM articles").fetchone()[0] == "Handball ist toll"
+
+
+def test_claude_unavailable_returns_none(conn):
+    with patch("translator._claude_available", return_value=False):
+        assert translate_pending_with_claude(conn) is None
 
 
 def test_retranslate_pending_updates_untranslated_titles(conn):

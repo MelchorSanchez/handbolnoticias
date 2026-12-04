@@ -21,24 +21,29 @@ commitear en el DB, no hagas `stash` con él — commitea o descarta antes.
 
 ## 2. Ejecutar
 
-La clave de DeepL vive en `.env` (no está en git). Hay que exportarla antes:
+La traducción la hace **Claude Code** (`claude -p`) en lotes de 40 titulares
+(título + resumen), al final de la ejecución y con tu suscripción de Claude. En
+local usa la sesión con la que ya tengas iniciado `claude`. En la Action usa el
+secret `CLAUDE_CODE_OAUTH_TOKEN`, creado con `claude setup-token`. Los artículos
+nuevos se insertan con el título original y se traducen en ese paso final. Si
+Claude falla (token caducado, límite de uso...), quedan pendientes para la
+siguiente ejecución.
+
+DeepL (plan gratuito: 1M de caracteres **al año**, agotado en dic. 2026) solo se
+usa si el comando `claude` no está instalado. Su clave vive en `.env`:
 
 ```bash
 set -a && . ./.env && set +a
 python3 scripts/run_all.py
 ```
 
-Sin `DEEPL_API_KEY` el pipeline corre igual, pero no traduce los titulares que
-no estén en español (quedan pendientes y se traducen en la siguiente ejecución
-que sí tenga la clave).
-
 Tarda unos 3-5 minutos: la mayor parte es descargar las ~100 fuentes. Al final
 imprime el **informe de salud de las fuentes** (fuentes con error, fuentes que
 responden pero sin entradas, y las que llevan 30 días sin aportar nada). Vale la
 pena leerlo: es lo que detecta un feed roto el mismo día.
 
-Lo que hace, en orden: descarga → filtra → clasifica → traduce → inserta en
-`data/articles.db` → informe de salud → corrige fechas → renderiza `docs/` →
+Lo que hace, en orden: descarga → filtra → clasifica → inserta en
+`data/articles.db` → informe de salud → corrige fechas → traduce con Claude → renderiza `docs/` →
 podcasts → resultados y clasificaciones.
 
 Dos avisos que son normales en local y no hay que arreglar:

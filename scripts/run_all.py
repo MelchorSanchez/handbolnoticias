@@ -12,7 +12,7 @@ from classifier import resolve_sections
 from db import get_connection, init_db, insert_article, is_title_duplicate, article_exists
 from fetcher import fetch_all, load_sources, _parse_date_text, _now, HEADERS, TIMEOUT
 from renderer import render_all
-from translator import translate_article, retranslate_pending
+from translator import translate_article, retranslate_pending, translate_pending_with_claude
 from podcasts import main as render_podcasts
 from results import main as render_results
 from source_health import report as report_source_health
@@ -316,7 +316,8 @@ def main():
         logger.error("Informe de salud de fuentes falló: %s", exc)
 
     _fix_detail_dates(conn)
-    retranslate_pending(conn)
+    if translate_pending_with_claude(conn) is None:
+        retranslate_pending(conn)
     render_all(conn)
     conn.close()
     render_podcasts()
