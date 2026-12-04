@@ -391,11 +391,18 @@ def _claude_translate_batch(items):
             input=json.dumps(items, ensure_ascii=False),
             capture_output=True, text=True, timeout=_CLAUDE_TIMEOUT, cwd=tmp,
         )
-    if proc.returncode != 0:
-        raise RuntimeError(f"claude -p salió con {proc.returncode}: {(proc.stderr or proc.stdout)[:300]}")
-    envelope = json.loads(proc.stdout)
-    if envelope.get("is_error"):
-        raise RuntimeError(f"claude -p devolvió error: {str(envelope.get('result'))[:300]}")
+    try:
+        envelope = json.loads(proc.stdout)
+    except ValueError:
+        envelope = None
+    if proc.returncode != 0 or not envelope or envelope.get("is_error"):
+        detail = proc.stderr.strip()
+        if envelope:
+            detail = (f"subtype={envelope.get('subtype')} result={str(envelope.get('result'))[:300]} "
+                      f"errors={str(envelope.get('errors'))[:300]} {detail[:300]}")
+        else:
+            detail = (detail or proc.stdout)[:500]
+        raise RuntimeError(f"claude -p salió con {proc.returncode}: {detail}")
     text = envelope["result"].strip()
     text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
     start, end = text.find("["), text.rfind("]")
