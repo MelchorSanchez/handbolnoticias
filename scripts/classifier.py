@@ -107,9 +107,12 @@ _TRANSFER_NEG = re.compile(
     r'ascendi[oó]|ascender[aá]?|ascenso|perdi[oó] la categor[ií]a)\b'
     r'.*\bjugar[aá] en\b|'
     # A club "se une a" another one in the knockout stage — both qualified, nobody
-    # moved: "El BM Granollers se une al Flensburg en las eliminatorias".
+    # moved: "El BM Granollers se une al Flensburg en las eliminatorias". The
+    # stage can also come before the verb: "Irudek Bidasoa Irun pasa de ronda
+    # en EHF European League y se une a Torrelavega y Granollers".
     r'\bse une a\w*\b.*\b(?:eliminatorias|cruces|octavos|cuartos|semifinales|'
-    r'fase de grupos|play-?off)\b',
+    r'fase de grupos|play-?off)\b|'
+    r'\b(?:pasa|pasan|pas[oó]) de ronda\b.*\bse une a\w*\b',
     re.IGNORECASE,
 )
 
