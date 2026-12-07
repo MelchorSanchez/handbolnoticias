@@ -80,6 +80,9 @@ _TRANSFER_NEG = re.compile(
     r'\b(rumor|rumores|podría|interesa en|en la [oó]rbita|pourrait|'
     r'linked with|could join|interested in|cerca de|'
     r'forces|partnership|partenariat|sponsoring|presencia|'
+    # A federation signing a protocol/agreement is institutional, not a transfer:
+    # "Mediterranean Handball Confederation signs cooperation protocol with ICMG".
+    r'protocol|protocolo|memorandum|cooperation|cooperaci[oó]n|convenio|'
     r'se jugar[aá])\b|'
     # "refuerza"/"renueva" only mean a signing when the object is the squad or a
     # contract ("refuerza su portería", "renueva su contrato"). With an abstract
@@ -409,6 +412,18 @@ _WORD_MATCH_MIN_LEN = 7
 # entries like "Füchse Berlin" or "BT Füchse" are unaffected and keep matching.
 _AMBIGUOUS_BARE_TEAM_NAMES = frozenset({"füchse", "fuchse"})
 
+# Bare aliases that are also an ordinary lowercase word in some language. They
+# only count as the club when written with a capital: "Sporting" (portugal) is
+# the club, but "the Mediterranean sporting movement" in an IHF news item is an
+# English adjective and was putting the article in Portugal.
+_CAPITALIZED_ONLY_TEAM_NAMES = frozenset({"sporting"})
+
+
+def _capitalized_in(raw_text, name):
+    """True if `name` appears in raw_text starting with an upper-case letter."""
+    return any(_contains_as_word_start(raw_text, v)
+               for v in (name.capitalize(), name.upper()))
+
 
 def _key_words(team_name):
     """Extract distinctive words from a team name for partial matching."""
@@ -510,7 +525,7 @@ def _suppressed_short_names(text):
     return suppressed
 
 
-def _sections_from_teams(text):
+def _sections_from_teams(text, raw_text=None):
     """Return sections matched by team names (ordered, no duplicates).
 
     Tries full-name match first; falls back to word-level match using
@@ -530,7 +545,10 @@ def _sections_from_teams(text):
             if (team_lower not in _AMBIGUOUS_BARE_TEAM_NAMES
                     and team_lower not in suppressed
                     and len(team) >= min_len
-                    and _name_in_text(text, team_lower)):
+                    and _name_in_text(text, team_lower)
+                    and (raw_text is None
+                         or team_lower not in _CAPITALIZED_ONLY_TEAM_NAMES
+                         or _capitalized_in(raw_text, team_lower))):
                 if section not in matched:
                     matched.append(section)
                 break
@@ -805,7 +823,8 @@ def classify(article):
                 logger.debug("Rule '%s' → %s", article.get("title_orig", "")[:60], sec)
 
     team_sections = []
-    for sec in _sections_from_teams(text):
+    raw_text = (article.get("title_orig") or "") + " " + (article.get("summary") or "")
+    for sec in _sections_from_teams(text, raw_text):
         if sec not in keyword_sections and sec not in team_sections:
             team_sections.append(sec)
             logger.debug("Team '%s' → %s", article.get("title_orig", "")[:60], sec)
