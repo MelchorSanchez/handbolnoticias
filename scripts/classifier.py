@@ -389,7 +389,7 @@ _CLUB_PREFIXES = frozenset({
     'córdoba', 'cordoba',   # city in Spain AND Argentina
     'cologne',              # city in Germany (EHF venue) AND Italian team name
     'luanda',               # Angolan capital — appears in Portuguese handball context
-    'panorama',             # common Spanish/English word, also "AEP Panorama" (Greece)
+    'panorama', 'colores',             # common Spanish/English word, also "AEP Panorama" (Greece)
     'alicante',             # city with multiple clubs in different divisions (ASOBAL's
                              # "Horneo BM Alicante" vs. DHP's "Agustinos Alicante")
     'antonio',              # common Spanish first name, also "Portland San Antonio" (ASOBAL)

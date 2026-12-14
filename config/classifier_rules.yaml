@@ -378,7 +378,7 @@ rules:
                categorías base masculino, cdeinfantilbm, cdejuvenilbm, cdecadete]
     require_any: [juvenil, cadete, infantil, "alevín", "alevin", benjamín, benjamin,
                   sub-20, sub-18, sub-16, sub-14, campeonato de españa base]
-    exclude: [femenin, selección española, seleccion española]
+    exclude: [femenin, selección española, seleccion española, ihf, mundial]
 
   - section: spain/base-fem
     tags: [base-femenino, juvenil-femenino, cadete-femenino, infantil-femenino]
@@ -391,7 +391,7 @@ rules:
                cdeinfantilbm, cdejuvenilbm, cdecadete]
     require_any: [juvenil, cadete, infantil, "alevín", "alevin", benjamín, benjamin,
                   sub-20, sub-18, sub-16, sub-14, femení, campiones]
-    exclude: [masculin, selección española, seleccion española]
+    exclude: [masculin, selección española, seleccion española, ihf, mundial]
 
   # berabera.com (Bera Bera, club solo femenino en teams.yaml) publica titulares en euskera
   # usando "jubenil"/"kadete" (grafía vasca de "juvenil"/"cadete") sin marca de género en
