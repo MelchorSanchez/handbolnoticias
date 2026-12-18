@@ -189,7 +189,12 @@ def _title_words(title: str) -> frozenset:
 
 
 def jornadas_a_refrescar(conn: sqlite3.Connection, competition: str, max_jornada: int) -> list:
-    """Jornadas 1..max_jornada sin partidos guardados, o con algún partido no 'Jugado'."""
+    """Jornadas 1..max_jornada sin partidos guardados, o con algún partido sin terminar.
+
+    isquad marca los partidos jugados como 'Finalizado' (no 'Jugado'); comparar
+    contra 'Jugado' hacía que se volvieran a pedir todas las jornadas en cada
+    pasada, y tantas peticiones seguidas disparaban el 429 de isquad.
+    """
     rows = conn.execute(
         "SELECT jornada, status FROM matches WHERE competition = ?", (competition,)
     ).fetchall()
@@ -199,7 +204,7 @@ def jornadas_a_refrescar(conn: sqlite3.Connection, competition: str, max_jornada
     pendientes = []
     for jornada in range(1, max_jornada + 1):
         statuses = by_jornada.get(jornada)
-        if not statuses or any(s != "Jugado" for s in statuses):
+        if not statuses or any(s != "Finalizado" for s in statuses):
             pendientes.append(jornada)
     return pendientes
 

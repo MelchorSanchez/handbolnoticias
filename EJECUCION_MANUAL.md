@@ -53,6 +53,19 @@ Dos avisos que son normales en local y no hay que arreglar:
 - `No es viernes/sábado/domingo: no se piden resultados nuevos` — los
   resultados solo se descargan en fin de semana.
 
+### Resultados y clasificaciones: los baja este ordenador
+
+Desde el 28-nov-2026 isquad no responde a los servidores de GitHub (en la Action
+todas las peticiones dan "timed out"), así que el paso de resultados de la
+Action no actualiza nada. Los baja el cron de este ordenador con
+`scripts/actualizar_resultados.sh`, viernes, sábado y domingo, en una copia
+aparte del repo (`~/science/handbolnoticias-resultados`). El log queda en
+`~/science/handbolnoticias-resultados.log`. Para lanzarlo a mano:
+
+```bash
+bash ~/science/handbolnoticias-resultados/scripts/actualizar_resultados.sh
+```
+
 ## 3. Subir
 
 ```bash
