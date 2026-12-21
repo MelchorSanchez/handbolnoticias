@@ -83,6 +83,9 @@ _TRANSFER_NEG = re.compile(
     # A federation signing a protocol/agreement is institutional, not a transfer:
     # "Mediterranean Handball Confederation signs cooperation protocol with ICMG".
     r'protocol|protocolo|memorandum|cooperation|cooperaci[oó]n|convenio|'
+    # ...or a declaration/charter: "EHF signs Helsinki Declaration in support of
+    # gender equality in sport".
+    r'declaration|declaraci[oó]n|d[eé]claration|charter|pledge|manifesto|manifiesto|'
     r'se jugar[aá])\b|'
     # "refuerza"/"renueva" only mean a signing when the object is the squad or a
     # contract ("refuerza su portería", "renueva su contrato"). With an abstract
