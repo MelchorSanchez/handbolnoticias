@@ -1,6 +1,7 @@
 import hashlib
 import re
 import sqlite3
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 DB_PATH = Path(__file__).parent.parent / "data" / "articles.db"
@@ -189,22 +190,38 @@ def _title_words(title: str) -> frozenset:
 
 
 def jornadas_a_refrescar(conn: sqlite3.Connection, competition: str, max_jornada: int) -> list:
-    """Jornadas 1..max_jornada sin partidos guardados, o con algún partido sin terminar.
+    """Jornadas que hay que volver a pedir a isquad.
 
-    isquad marca los partidos jugados como 'Finalizado' (no 'Jugado'); comparar
-    contra 'Jugado' hacía que se volvieran a pedir todas las jornadas en cada
-    pasada, y tantas peticiones seguidas disparaban el 429 de isquad.
+    - las que no tienen partidos guardados;
+    - las que tienen algún partido sin terminar, si están como mucho dos
+      jornadas por delante de la última con partidos jugados (eso incluye los
+      aplazados de jornadas antiguas), o si algún partido sin terminar tiene
+      fecha en los próximos 7 días (entre semana, Copa...).
+
+    isquad marca los partidos jugados como 'Finalizado' (no 'Jugado'). Volver a
+    pedir cada pasada todas las jornadas que faltan de la temporada eran cientos
+    de peticiones y disparaban el 429 de isquad.
     """
     rows = conn.execute(
-        "SELECT jornada, status FROM matches WHERE competition = ?", (competition,)
+        "SELECT jornada, status, match_date FROM matches WHERE competition = ?", (competition,)
     ).fetchall()
     by_jornada = {}
     for row in rows:
-        by_jornada.setdefault(row["jornada"], []).append(row["status"])
+        by_jornada.setdefault(row["jornada"], []).append(row)
+    jugadas = [j for j, rs in by_jornada.items() if any(r["status"] == "Finalizado" for r in rs)]
+    ultima_jugada = max(jugadas) if jugadas else 0
+    limite_fecha = (datetime.now(timezone.utc) + timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S")
     pendientes = []
     for jornada in range(1, max_jornada + 1):
-        statuses = by_jornada.get(jornada)
-        if not statuses or any(s != "Finalizado" for s in statuses):
+        partidos = by_jornada.get(jornada)
+        if not partidos:
+            pendientes.append(jornada)
+            continue
+        sin_terminar = [r for r in partidos if r["status"] != "Finalizado"]
+        if not sin_terminar:
+            continue
+        if (jornada <= ultima_jugada + 2
+                or any(r["match_date"] and r["match_date"] <= limite_fecha for r in sin_terminar)):
             pendientes.append(jornada)
     return pendientes
 
