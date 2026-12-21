@@ -3,7 +3,8 @@
 #
 # Desde el 28-nov-2026 isquad no responde a los servidores de GitHub (todas las
 # peticiones de la Action dan "timed out"), pero sí a una conexión normal. Este
-# script lo lanza el cron de este ordenador viernes, sábado y domingo.
+# script lo lanza el cron de este ordenador de lunes a viernes (el fin de semana
+# suele estar apagado), así que fuerza la pasada aunque no sea fin de semana.
 #
 # Trabaja en una copia aparte del repo (CLON) para no tocar nunca la carpeta de
 # trabajo. articles.db es un binario que también escribe la Action: si el push
@@ -19,7 +20,7 @@ for intento in 1 2 3; do
         sleep 60
         continue
     fi
-    /usr/bin/python3 -u scripts/results.py || exit 1
+    RESULTADOS_FORZAR=1 /usr/bin/python3 -u scripts/results.py || exit 1
     git add -A docs/resultados docs/clasificaciones data/articles.db
     if git diff --cached --quiet; then
         echo "Sin cambios."

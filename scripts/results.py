@@ -2,10 +2,12 @@
 resultadosbalonmano.isquad.es (sistema oficial de la RFEBM) y renderiza las
 páginas /resultados/ y /clasificaciones/.
 
-El scraping solo se ejecuta viernes, sábado y domingo (cuando hay partidos).
+El scraping solo se ejecuta viernes, sábado y domingo (cuando hay partidos),
+salvo con RESULTADOS_FORZAR=1, que usa scripts/actualizar_resultados.sh.
 El renderizado se ejecuta siempre, con lo último que haya en la BD.
 """
 
+import os
 import re
 import time
 from datetime import datetime, timezone
@@ -209,6 +211,8 @@ def _parse_standings(html: str, competition: str) -> list:
 
 
 def _es_fin_de_semana() -> bool:
+    if os.environ.get("RESULTADOS_FORZAR") == "1":
+        return True
     return datetime.now(timezone.utc).weekday() in (4, 5, 6)
 
 

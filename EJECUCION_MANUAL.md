@@ -58,7 +58,8 @@ Dos avisos que son normales en local y no hay que arreglar:
 Desde el 28-nov-2026 isquad no responde a los servidores de GitHub (en la Action
 todas las peticiones dan "timed out"), así que el paso de resultados de la
 Action no actualiza nada. Los baja el cron de este ordenador con
-`scripts/actualizar_resultados.sh`, viernes, sábado y domingo, en una copia
+`scripts/actualizar_resultados.sh`, de lunes a viernes a las 10:00 y a las 18:00
+(el fin de semana el ordenador suele estar apagado), en una copia
 aparte del repo (`~/science/handbolnoticias-resultados`). El log queda en
 `~/science/handbolnoticias-resultados.log`. Para lanzarlo a mano:
 
