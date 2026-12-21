@@ -11,6 +11,9 @@
 # choca, se vuelve a partir de la versión de GitHub y se repite la pasada (es
 # rápida, solo se piden las jornadas sin terminar).
 set -u
+# Todo va dentro de main(): el script se ejecuta desde el propio clon y el
+# reset --hard puede reescribirlo a mitad; bash lee la función entera antes.
+main() {
 CLON=/home/melchor/science/handbolnoticias-resultados
 cd "$CLON" || exit 1
 
@@ -37,3 +40,6 @@ for intento in 1 2 3; do
     sleep 30
 done
 exit 1
+}
+main "$@"
+exit $?
