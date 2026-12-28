@@ -375,6 +375,18 @@ _CLAUDE_SYSTEM = (
 )
 
 
+def _detected_as(text, lang):
+    """True si langdetect reconoce `text` como `lang`. Con titulares cortos
+    langdetect falla a menudo, así que solo vale para confirmar, no para negar.
+    langdetect no conoce el islandés: ahí basta con el país de la fuente."""
+    try:
+        if lang == "is":
+            return detect(text) != "es"
+        return detect(text) == lang
+    except LangDetectException:
+        return False
+
+
 def _claude_available():
     return shutil.which("claude") is not None
 
@@ -462,6 +474,14 @@ def translate_pending_with_claude(conn, max_articles=400):
             if not res:
                 continue
             lang = (res.get("lang") or item["lang"] or "").lower()[:5]
+            if lang == "es" and item["lang"] not in ("", "es") and _detected_as(item["title"], item["lang"]):
+                # Claude dice que ya está en español, pero langdetect reconoce el idioma
+                # del país de la fuente: se equivoca Claude (28-dic-2026
+                # devolvió "es" para titulares suecos e islandeses). No se guarda en la
+                # caché, que lo bloquearía para siempre; se reintenta la próxima vez.
+                logger.warning("Claude dice 'es' para un titular de fuente %s, se reintentará: %r",
+                               item["lang"], item["title"][:80])
+                continue
             if lang == "es":
                 _cache(conn, row["title_orig"], row["title_orig"], "es")
                 continue

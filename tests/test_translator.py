@@ -163,3 +163,17 @@ def test_retranslate_pending_updates_untranslated_titles(conn):
     assert mock_gt.call_count == 1
     titles = dict(conn.execute("SELECT id, title FROM articles").fetchall())
     assert titles == {"a1": "El balonmano es genial", "a2": "Balonmano en Granollers"}
+
+
+def test_claude_wrong_es_is_not_cached(conn):
+    # Claude dijo "es" para titulares suecos: no se cachea, se reintenta
+    _insert(conn, "s1", "Delad poäng i bottenmötet mellan Ystad och OV", "sweden")
+    fake = {"s1": {"id": "s1", "lang": "es", "title": "Delad poäng i bottenmötet mellan Ystad och OV", "summary": ""}}
+    with patch("translator._claude_available", return_value=True), \
+         patch("translator._claude_translate_batch", return_value=fake):
+        assert translate_pending_with_claude(conn) == 0
+    fake2 = {"s1": {"id": "s1", "lang": "sv", "title": "Reparto de puntos entre Ystad y OV", "summary": ""}}
+    with patch("translator._claude_available", return_value=True), \
+         patch("translator._claude_translate_batch", return_value=fake2) as mock_cl:
+        assert translate_pending_with_claude(conn) == 1
+    mock_cl.assert_called_once()
