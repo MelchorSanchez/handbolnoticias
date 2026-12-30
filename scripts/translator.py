@@ -474,7 +474,7 @@ def translate_pending_with_claude(conn, max_articles=400):
             if not res:
                 continue
             lang = (res.get("lang") or item["lang"] or "").lower()[:5]
-            if lang == "es" and item["lang"] not in ("", "es") and _detected_as(item["title"], item["lang"]):
+            if lang == "es" and item["lang"] not in ("", "es") and _detected_as(f"{item['title']} {item['summary'] or ''}", item["lang"]):
                 # Claude dice que ya está en español, pero langdetect reconoce el idioma
                 # del país de la fuente: se equivoca Claude (28-dic-2026
                 # devolvió "es" para titulares suecos e islandeses). No se guarda en la
